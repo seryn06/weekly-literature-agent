@@ -69,5 +69,10 @@ def _setup_scheduler(app):
 if __name__ == "__main__":
     cfg = get_server_config()
     scheduler = _setup_scheduler(app)
-    print(f"Starting Weekly Literature Agent on http://{cfg.get('host', '0.0.0.0')}:{cfg.get('port', 5000)}")
-    app.run(host=cfg.get("host", "0.0.0.0"), port=cfg.get("port", 5000), debug=cfg.get("debug", True))
+    port = cfg.get("port", 5000)
+    host = cfg.get("host", "0.0.0.0")
+    debug = cfg.get("debug", False)
+    # Railway/Render 用 PORT 环境变量
+    port = int(os.environ.get("PORT", port))
+    print(f"Starting Weekly Literature Agent on http://{host}:{port}")
+    app.run(host=host, port=port, debug=debug)
