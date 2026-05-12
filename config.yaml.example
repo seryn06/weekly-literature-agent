@@ -1,0 +1,19 @@
+# 请复制此文件为 config.yaml 并填入你的配置
+llm:
+  api_key: "your-api-key-here"          # LLM API Key（如智谱、通义千问等）
+  base_url: "https://open.bigmodel.cn/api/paas/v4"  # LLM API 地址
+  model: "glm-4-flash"                  # 模型名称
+  temperature: 0.2
+server:
+  debug: false
+  host: "0.0.0.0"
+  port: 5000
+serpapi:
+  key: ""                               # SerpAPI Key（可选，解锁 Google Scholar/YouTube 搜索）
+user:
+  interests:
+    - LLM
+    - Agent
+    - Multi-Agent
+  knowledge_level: "进阶"
+  name: ""

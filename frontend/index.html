@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Agent 文献学习助手</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <!-- ===== 登录/注册页面 ===== -->
+    <div id="auth-page" class="auth-page">
+        <div class="auth-card">
+            <div class="auth-logo">LitAI</div>
+            <h2 class="auth-title">AI Agent 文献学习助手</h2>
+            <p class="auth-subtitle">登录你的账户，或注册新账户开始使用</p>
+
+            <!-- Tab 切换 -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('login')" id="tab-login">登录</button>
+                <button class="auth-tab" onclick="switchAuthTab('register')" id="tab-register">注册</button>
+            </div>
+
+            <!-- 登录表单 -->
+            <div id="auth-login-form" class="auth-form">
+                <div class="auth-field">
+                    <label>用户名</label>
+                    <input type="text" id="login-username" placeholder="输入用户名" autocomplete="username">
+                </div>
+                <div class="auth-field">
+                    <label>密码</label>
+                    <input type="password" id="login-password" placeholder="输入密码" autocomplete="current-password">
+                </div>
+                <button class="btn btn-primary auth-submit-btn" onclick="handleLogin()" id="btn-login">登 录</button>
+                <div id="login-error" class="auth-error" style="display:none"></div>
+            </div>
+
+            <!-- 注册表单 -->
+            <div id="auth-register-form" class="auth-form" style="display:none">
+                <div class="auth-field">
+                    <label>用户名</label>
+                    <input type="text" id="register-username" placeholder="设置用户名（最多20字）" autocomplete="off">
+                </div>
+                <div class="auth-field">
+                    <label>密码</label>
+                    <input type="password" id="register-password" placeholder="设置密码（至少4位）" autocomplete="new-password">
+                </div>
+                <div class="auth-field">
+                    <label>确认密码</label>
+                    <input type="password" id="register-password2" placeholder="再次输入密码" autocomplete="new-password">
+                </div>
+                <button class="btn btn-primary auth-submit-btn" onclick="handleRegister()" id="btn-register">注 册</button>
+                <div id="register-error" class="auth-error" style="display:none"></div>
+                <div id="register-success" class="auth-success" style="display:none"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== 主应用（登录后显示） ===== -->
+    <div id="main-app" style="display:none">
+    <nav class="navbar">
+        <div class="nav-brand">AI Agent 文献学习助手</div>
+        <div class="nav-links">
+            <a href="#" onclick="showPage('dashboard');return false" class="active" id="nav-dashboard">首页</a>
+            <a href="#" onclick="showPage('assessment');return false" id="nav-assessment">知识测评</a>
+            <a href="#" onclick="showPage('learning');return false" id="nav-learning">学习管理</a>
+            <a href="#" onclick="showPage('papers');return false" id="nav-papers">文献浏览</a>
+            <a href="#" onclick="showPage('reports');return false" id="nav-reports">历史报告</a>
+            <a href="#" onclick="showPage('settings');return false" id="nav-settings">设置</a>
+        </div>
+        <div class="nav-user">
+            <span id="nav-username" class="nav-username"></span>
+            <button class="btn btn-sm btn-secondary" onclick="handleLogout()">退出</button>
+        </div>
+    </nav>
+
+    <main class="container">
+        <!-- =============== 首页/仪表盘 =============== -->
+        <div id="page-dashboard" class="page active">
+
+            <!-- ===== 顶部统计卡片 ===== -->
+            <div class="stats-grid" id="dashboard-stats">
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-weekly-plans">-</div>
+                        <div class="stat-label">本周计划</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-weekly-completion">-</div>
+                        <div class="stat-label">完成率</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-weekly-summaries">-</div>
+                        <div class="stat-label">本周总结</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-info">
+                        <div class="stat-value" id="stat-weekly-papers">-</div>
+                        <div class="stat-label">本周文献</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 本周学习时间线 + 学习趋势 ===== -->
+            <div class="grid-2" style="margin-bottom:20px">
+                <!-- 左侧：本周学习时间线 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>本周学习时间线</h3>
+                        <span id="dashboard-week-label" style="font-size:13px;color:#888"></span>
+                    </div>
+                    <div id="dashboard-timeline" class="dashboard-timeline">
+                        <div class="empty-state"><p>加载中…</p></div>
+                    </div>
+                </div>
+
+                <!-- 右侧：学习趋势 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>学习趋势（近4周）</h3>
+                    </div>
+                    <div id="dashboard-trends" class="dashboard-trends">
+                        <div class="empty-state"><p>加载中…</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 最近总结 + 热门文献 ===== -->
+            <div class="grid-2" style="margin-bottom:20px">
+                <!-- 左侧：最近总结 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>最近学习总结</h3>
+                    </div>
+                    <div id="dashboard-summaries" class="dashboard-summaries">
+                        <div class="empty-state"><p>暂无总结</p></div>
+                    </div>
+                </div>
+
+                <!-- 右侧：热门文献 -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3>热门文献</h3>
+                        <div style="display:flex;align-items:center;gap:8px">
+                            <select id="trending-limit" onchange="loadDashboardTrendingPapers()" style="padding:4px 8px;border:1px solid var(--border-color);border-radius:var(--radius-sm);font-size:13px;background:var(--bg-primary);color:var(--text-primary);font-family:var(--font-sans);outline:none">
+                                <option value="5">5 篇</option>
+                                <option value="10">10 篇</option>
+                                <option value="20">20 篇</option>
+                            </select>
+                            <button class="btn btn-sm btn-secondary" onclick="loadDashboardTrendingPapers(true)" title="重新抓取">刷新</button>
+                        </div>
+                    </div>
+                    <div id="dashboard-trending" class="dashboard-trending">
+                        <div class="empty-state"><p>加载中…</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 上周报告摘要 ===== -->
+            <div class="card" id="dashboard-last-report" style="display:none">
+                <div class="card-header">
+                    <h3>上周报告摘要</h3>
+                    <button class="btn btn-sm btn-secondary" onclick="showPage('reports')">查看完整报告</button>
+                </div>
+                <div id="dashboard-last-report-body" style="max-height:200px;overflow-y:auto;font-size:13px;color:#555;line-height:1.6"></div>
+            </div>
+
+            <!-- ===== 一键生成本周综合报告 ===== -->
+            <div class="card hero-card">
+                <div class="hero-content">
+                    <h2>一键生成本周综合分析报告</h2>
+                    <p>综合学习数据 + 每日总结 + 文献解读 + 知识分析 → AI 全方位评估与建议</p>
+                    <button class="btn btn-primary btn-lg" onclick="runWeekly()" id="btn-run">
+                        开始本周分析
+                    </button>
+                    <div id="run-status" class="status-box" style="display:none"></div>
+                </div>
+                <div id="run-progress" class="progress-container" style="display:none">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-steps">
+                        <span class="step" id="step-0">聚合数据</span>
+                        <span class="step" id="step-1">获取文献</span>
+                        <span class="step" id="step-2">解读文献</span>
+                        <span class="step" id="step-3">知识分析</span>
+                        <span class="step" id="step-4">学习建议</span>
+                        <span class="step" id="step-5">生成报告</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== 分析结果展示（按 Agent 分区） ===== -->
+            <div id="results-area" style="display:none">
+
+                <!-- 学习数据总结 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag" style="background:#059669;color:white">学习数据总结</span>
+                        <span class="result-summary" id="result-learning-summary"></span>
+                    </div>
+                    <div id="result-learning-body" class="result-body"></div>
+                </div>
+
+                <!-- 行业动态 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag" style="background:#f59e0b;color:white">本周行业动态</span>
+                        <span class="result-summary" id="result-trends-summary"></span>
+                    </div>
+                    <div id="result-trends-body" class="result-body"></div>
+                </div>
+
+                <!-- Agent 1 结果：获取到的文献 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag tag-fetch">Agent 1 · 文献获取</span>
+                        <span class="result-summary" id="result-fetch-summary"></span>
+                    </div>
+                    <div id="result-fetch-body" class="result-body"></div>
+                </div>
+
+                <!-- Agent 2 结果：文献解读 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag tag-interpret">Agent 2 · 文献解读</span>
+                        <span class="result-summary" id="result-interpret-summary"></span>
+                    </div>
+                    <div id="result-interpret-body" class="result-body"></div>
+                </div>
+
+                <!-- Agent 3 结果：知识分析 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag tag-knowledge">Agent 3 · 知识分析</span>
+                        <span class="result-summary" id="result-knowledge-summary"></span>
+                    </div>
+                    <div id="result-knowledge-body" class="result-body"></div>
+                </div>
+
+                <!-- Agent 4 结果：学习建议 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag tag-advisor">Agent 4 · 学习建议</span>
+                        <span class="result-summary" id="result-advisor-summary"></span>
+                    </div>
+                    <div id="result-advisor-body" class="result-body"></div>
+                </div>
+
+                <!-- Agent 5 结果：完整报告 -->
+                <div class="card result-card">
+                    <div class="result-header">
+                        <span class="result-agent-tag tag-report">Agent 5 · 报告生成</span>
+                        <span class="result-summary" id="result-report-summary"></span>
+                    </div>
+                    <div id="result-report-body" class="result-body"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- =============== 文献浏览页 =============== -->
+        <div id="page-papers" class="page">
+            <div class="card">
+                <div class="card-header">
+                    <h2>获取 AI/Agent 文献</h2>
+                </div>
+                <div class="search-bar">
+                    <input type="text" id="paper-search" placeholder="输入关键词（如：multi-agent, RAG, tool-use）" class="search-input">
+                    <button class="btn btn-primary" onclick="fetchPapers(true)" id="btn-fetch">
+                        获取文献
+                    </button>
+                </div>
+                <div class="filter-bar">
+                    <span class="filter-label">数据来源：</span>
+                    <label class="filter-check">
+                        <input type="checkbox" id="filter-s2" checked> Semantic Scholar
+                    </label>
+                    <label class="filter-check">
+                        <input type="checkbox" id="filter-arxiv" checked> arXiv
+                    </label>
+                    <div style="margin-left:auto;display:flex;gap:2px;background:var(--bg-tertiary);border-radius:6px;padding:2px">
+                        <button class="btn btn-sm papers-view-btn active" id="btn-view-card" onclick="switchPapersView('card')" title="网格视图" style="border:none;padding:4px 10px;font-size:14px;background:var(--accent);color:#fff;border-radius:5px">▦</button>
+                        <button class="btn btn-sm papers-view-btn" id="btn-view-list" onclick="switchPapersView('list')" title="列表视图" style="border:none;padding:4px 10px;font-size:14px;background:transparent;color:var(--text-tertiary);border-radius:5px">☰</button>
+                    </div>
+                </div>
+            </div>
+            <div id="papers-count" style="display:none" class="papers-count"></div>
+            <div id="papers-list">
+                <div class="empty-state">
+                    <p>点击"获取文献"开始浏览</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============== 知识测评页 =============== -->
+        <div id="page-assessment" class="page">
+
+            <!-- 页面标题 -->
+            <div style="margin-bottom:24px">
+                <h2 style="font-size:22px;font-weight:700;color:var(--text-primary);margin-bottom:6px">知识测评</h2>
+                <p style="font-size:14px;color:var(--text-tertiary);line-height:1.6">选择一种测评方式，系统将帮你定位 AI/Agent 领域的知识薄弱点，并生成个性化学习清单。</p>
+            </div>
+
+            <!-- 两种测评模式 -->
+            <div class="grid-2" style="margin-bottom:20px">
+                <!-- 模式1: 问答测评 -->
+                <div class="card assessment-mode-card" onclick="startQuiz()" style="cursor:pointer;transition:all .2s ease">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                        <h3 style="margin:0;font-size:17px">问答测评</h3>
+                    </div>
+                    <p style="color:var(--text-secondary);font-size:13px;margin:0 0 16px;line-height:1.7">系统生成 12 道题，覆盖 12 个 AI/Agent 知识维度，你逐题回答，系统评分并定位薄弱点。</p>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn btn-primary" id="btn-start-quiz" onclick="event.stopPropagation();startQuiz()">开始答题</button>
+                        <button class="btn btn-secondary" id="btn-view-checklist" onclick="event.stopPropagation();loadChecklist()">查看已有清单</button>
+                    </div>
+                </div>
+
+                <!-- 模式2: 对话测评 -->
+                <div class="card assessment-mode-card" onclick="startChat()" style="cursor:pointer;transition:all .2s ease">
+                    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                        <h3 style="margin:0;font-size:17px">对话测评</h3>
+                    </div>
+                    <p style="color:var(--text-secondary);font-size:13px;margin:0 0 16px;line-height:1.7">和 AI 导师自由对话，你提问或回答，系统在对话中识别你的知识盲区，自动记录薄弱点。</p>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn btn-primary" id="btn-start-chat" onclick="event.stopPropagation();startChat()">开始对话</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 问答测评区域 -->
+            <div id="quiz-area" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 id="quiz-progress">测评题目</h3>
+                        <span id="quiz-score-display" style="font-size:13px;color:#888"></span>
+                    </div>
+                    <div id="quiz-body"></div>
+                    <div id="quiz-nav" style="margin-top:16px;display:flex;gap:8px">
+                        <button class="btn btn-secondary" id="btn-prev-q" onclick="prevQuestion()" disabled>上一题</button>
+                        <button class="btn btn-primary" id="btn-next-q" onclick="nextQuestion()">下一题</button>
+                        <button class="btn btn-primary" id="btn-submit-quiz" onclick="submitQuiz()" style="display:none">生成薄弱点清单</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 对话测评区域 -->
+            <div id="chat-area" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>知识测评对话</h3>
+                        <span id="chat-gaps-count" style="font-size:13px;color:#888">已识别薄弱点: 0</span>
+                    </div>
+                    <div id="chat-messages" class="chat-messages">
+                        <div class="chat-msg agent-msg">
+                            <div class="chat-bubble">你好！我是你的 AI 知识测评导师。你可以向我提问任何关于 AI Agent、LLM 的问题，也可以回答我的问题。我会根据对话判断你的知识水平，并记录薄弱点。准备好了吗？说说你最近在研究什么？</div>
+                        </div>
+                    </div>
+                    <div class="chat-input-bar">
+                        <input type="text" id="chat-input" placeholder="输入你的问题或回答…" class="search-input" style="flex:1" onkeydown="if(event.key==='Enter')sendChatMsg()">
+                        <button class="btn btn-primary" onclick="sendChatMsg()">发送</button>
+                        <button class="btn btn-secondary" onclick="generateChecklistFromChat()">生成清单</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 薄弱点清单（可编辑+可下载） -->
+            <div id="checklist-area" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h3>知识薄弱点清单</h3>
+                        <div style="display:flex;gap:8px">
+                            <button class="btn btn-sm btn-secondary" onclick="downloadChecklist()">下载 Markdown</button>
+                            <button class="btn btn-sm btn-secondary" onclick="downloadChecklistJSON()">下载 JSON</button>
+                            <button class="btn btn-sm btn-primary" onclick="saveChecklistEdit()">保存修改</button>
+                        </div>
+                    </div>
+                    <div id="checklist-layout" style="display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:flex-start">
+                        <div id="checklist-dimension-summary"></div>
+                        <div id="checklist-weak-points"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============== 学习管理页 =============== -->
+        <div id="page-learning" class="page">
+
+            <!-- 年度热力图 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>年度学习热力图</h2>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <button class="btn btn-sm btn-secondary" id="heatmap-prev-year" onclick="changeHeatmapYear(-1)">&lt;</button>
+                        <span id="heatmap-year-label" style="font-weight:600;font-size:14px;min-width:50px;text-align:center">2026</span>
+                        <button class="btn btn-sm btn-secondary" id="heatmap-next-year" onclick="changeHeatmapYear(1)">&gt;</button>
+                    </div>
+                </div>
+                <div id="heatmap-container" class="heatmap-container">
+                    <div class="loading-spinner"><div class="spinner"></div><p>加载中…</p></div>
+                </div>
+                <div id="heatmap-tooltip" class="heatmap-tooltip" style="display:none"></div>
+            </div>
+
+            <!-- 月度日历 + 当日内容 -->
+            <div class="learning-layout">
+                <!-- 左侧：月度日历 -->
+                <div class="card learning-calendar-card">
+                    <div class="card-header">
+                        <h3 id="calendar-month-label">2026年5月</h3>
+                        <div style="display:flex;gap:6px">
+                            <button class="btn btn-sm btn-secondary" style="color:var(--accent);font-weight:600" onclick="jumpToToday()" title="跳转到今天">today</button>
+                            <button class="btn btn-sm btn-secondary" onclick="changeCalendarMonth(-1)">&lt;</button>
+                            <button class="btn btn-sm btn-secondary" onclick="changeCalendarMonth(1)">&gt;</button>
+                        </div>
+                    </div>
+                    <div id="calendar-grid" class="calendar-grid">
+                        <div class="calendar-weekday">一</div>
+                        <div class="calendar-weekday">二</div>
+                        <div class="calendar-weekday">三</div>
+                        <div class="calendar-weekday">四</div>
+                        <div class="calendar-weekday">五</div>
+                        <div class="calendar-weekday">六</div>
+                        <div class="calendar-weekday">日</div>
+                    </div>
+
+                    <!-- 推荐文献区域 -->
+                    <div class="recommended-papers-section">
+                        <div class="recommended-papers-header">
+                            <span class="recommended-papers-title">推荐文献</span>
+                            <button class="btn btn-sm btn-secondary" onclick="loadRecommendedPapers(true)" title="刷新推荐">刷新</button>
+                        </div>
+                        <div id="recommended-papers-list">
+                            <div class="empty-state" style="padding:14px 8px"><p style="font-size:12px">加载中…</p></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：选中日期的内容 -->
+                <div class="learning-content-area">
+                    <!-- 当日学习计划 -->
+                    <div class="card" style="border-left:4px solid var(--accent)">
+                        <div class="card-header">
+                            <h3 id="learning-plans-title">学习计划 <span id="learning-plans-date" style="font-size:13px;color:#888;font-weight:400"></span></h3>
+                            <div style="display:flex;gap:6px">
+                                <button class="btn btn-sm btn-primary" onclick="showAddPlanModal()">+ 添加计划</button>
+                                <button class="btn btn-sm btn-secondary" onclick="generateAIPlans()">AI推荐</button>
+                            </div>
+                        </div>
+                        <div id="learning-plans-list">
+                            <div class="empty-state"><p>选择日期查看学习计划</p></div>
+                        </div>
+                    </div>
+
+                    <!-- 当日学习总结 -->
+                    <div class="card" style="border-left:4px solid #059669">
+                        <div class="card-header">
+                            <h3 id="learning-summary-title">学习总结 <span id="learning-summary-date" style="font-size:13px;color:#888;font-weight:400"></span></h3>
+                            <div style="display:flex;gap:6px">
+                                <button class="btn btn-sm btn-primary" onclick="showSummaryEditor()">编写</button>
+                                <button class="btn btn-sm btn-secondary" onclick="triggerSummaryUpload()">上传MD</button>
+                                <button class="btn btn-sm btn-secondary" onclick="downloadSummary()">下载</button>
+                                <button class="btn btn-sm btn-secondary" style="color:#0ea5e9;border-color:#0ea5e9" onclick="syncToCnblogs()" title="同步到博客园">博客园</button>
+                                <input type="file" id="summary-upload-input" accept=".md,.markdown,.txt" style="display:none" onchange="handleSummaryUpload(this)">
+                            </div>
+                        </div>
+                        <div id="learning-summary-content">
+                            <div class="empty-state"><p>选择日期查看或编写学习总结</p></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- =============== 历史报告页 =============== -->
+        <div id="page-reports" class="page">
+            <!-- 顶部：年度周历热力图 -->
+            <div class="card">
+                <div class="card-header">
+                    <h2>报告周历</h2>
+                    <div style="display:flex;gap:8px;align-items:center">
+                        <button class="btn btn-sm btn-secondary" id="report-cal-prev-year" onclick="changeReportYear(-1)">&lt;</button>
+                        <span id="report-year-label" style="font-weight:600;font-size:14px;min-width:50px;text-align:center">2026</span>
+                        <button class="btn btn-sm btn-secondary" id="report-cal-next-year" onclick="changeReportYear(1)">&gt;</button>
+                        <button class="btn btn-sm btn-secondary" onclick="loadReports()" style="margin-left:8px">刷新</button>
+                    </div>
+                </div>
+                <div id="report-calendar-container" class="report-calendar-container">
+                    <div class="loading-spinner"><div class="spinner"></div><p>加载中…</p></div>
+                </div>
+            </div>
+
+            <!-- 报告统计卡片 -->
+            <div class="report-stats-grid" id="report-stats-grid">
+                <div class="report-stat-card">
+                    <div class="report-stat-value" id="report-stat-total">0</div>
+                    <div class="report-stat-label">累计报告</div>
+                </div>
+                <div class="report-stat-card">
+                    <div class="report-stat-value" id="report-stat-papers">0</div>
+                    <div class="report-stat-label">累计文献</div>
+                </div>
+                <div class="report-stat-card">
+                    <div class="report-stat-value" id="report-stat-gaps">0</div>
+                    <div class="report-stat-label">知识薄弱点</div>
+                </div>
+                <div class="report-stat-card">
+                    <div class="report-stat-value" id="report-stat-year">0</div>
+                    <div class="report-stat-label">今年报告</div>
+                </div>
+            </div>
+
+            <!-- 选中周的报告详情 -->
+            <div class="card" id="report-detail-card" style="display:none">
+                <div class="card-header">
+                    <h3 id="report-detail-title">报告详情</h3>
+                    <div style="display:flex;gap:8px">
+                        <button class="btn btn-sm btn-secondary" onclick="downloadCurrentReport()">下载</button>
+                        <button class="btn btn-sm btn-secondary" onclick="closeReportDetail()">关闭</button>
+                    </div>
+                </div>
+                <div id="report-detail-body" class="report-detail-body"></div>
+            </div>
+        </div>
+
+        <!-- =============== 设置页 =============== -->
+        <div id="page-settings" class="page">
+            <div class="grid-2">
+                <div class="card">
+                    <h2>用户配置</h2>
+                    <div class="form-group">
+                        <label>主题颜色</label>
+                        <div class="theme-picker" id="theme-picker">
+                            <div class="theme-color-option" style="background:#3b82f6" data-color="#3b82f6" onclick="setThemeColor(this)" title="蓝色"></div>
+                            <div class="theme-color-option" style="background:#0ea5e9" data-color="#0ea5e9" onclick="setThemeColor(this)" title="天蓝"></div>
+                            <div class="theme-color-option" style="background:#06b6d4" data-color="#06b6d4" onclick="setThemeColor(this)" title="青色"></div>
+                            <div class="theme-color-option" style="background:#10b981" data-color="#10b981" onclick="setThemeColor(this)" title="绿色"></div>
+                            <div class="theme-color-option" style="background:#84cc16" data-color="#84cc16" onclick="setThemeColor(this)" title="黄绿"></div>
+                            <div class="theme-color-option" style="background:#f59e0b" data-color="#f59e0b" onclick="setThemeColor(this)" title="橙色"></div>
+                            <div class="theme-color-option" style="background:#ef4444" data-color="#ef4444" onclick="setThemeColor(this)" title="红色"></div>
+                            <div class="theme-color-option" style="background:#ec4899" data-color="#ec4899" onclick="setThemeColor(this)" title="粉色"></div>
+                            <div class="theme-color-option" style="background:#8b5cf6" data-color="#8b5cf6" onclick="setThemeColor(this)" title="紫色"></div>
+                            <div class="theme-color-option" style="background:#64748b" data-color="#64748b" onclick="setThemeColor(this)" title="灰色"></div>
+                            <div class="theme-color-custom" title="自定义颜色">
+                                <span class="theme-color-custom-label">+</span>
+                                <input type="color" id="theme-custom-color" value="#3b82f6" onchange="setThemeColorCustom(this.value)">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>用户名</label>
+                        <input type="text" id="cfg-name" placeholder="你的名字">
+                    </div>
+                    <div class="form-group">
+                        <label>研究方向</label>
+                        <input type="text" id="cfg-direction" placeholder="如：AI Agent / LLM 应用">
+                    </div>
+                    <div class="form-group">
+                        <label>知识水平</label>
+                        <select id="cfg-level">
+                            <option value="基础">基础 - 刚接触 AI/Agent 领域</option>
+                            <option value="进阶" selected>进阶 - 有一定 LLM/Agent 基础</option>
+                            <option value="高阶">高阶 - 深入研究 AI Agent</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>研究兴趣（每行一个）</label>
+                        <textarea id="cfg-interests" rows="8" placeholder="LLM agent framework&#10;multi-agent system&#10;retrieval-augmented generation"></textarea>
+                    </div>
+                    <button class="btn btn-primary" onclick="saveConfig()">保存配置</button>
+                    <span id="save-status" class="save-status"></span>
+                </div>
+
+                <div class="card">
+                    <h2>系统信息</h2>
+                    <div id="system-info">
+                        <div class="info-item">
+                            <span class="info-label">服务状态</span>
+                            <span class="info-value" id="sys-status">检测中...</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">API 地址</span>
+                            <span class="info-value">/api</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">服务端口</span>
+                            <span class="info-value" id="sys-port">-</span>
+                        </div>
+                        <div class="info-item">
+                            <span class="info-label">LLM 模型</span>
+                            <span class="info-value" id="sys-model">-</span>
+                        </div>
+                    </div>
+                    <div class="card-section">
+                        <h3>配置预览</h3>
+                        <pre id="config-preview" class="config-preview">加载中...</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+    </div><!-- end main-app -->
+
+    <!-- 报告详情弹窗 -->
+    <div id="report-modal" class="modal" style="display:none">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modal-title">报告详情</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- 文献解读弹窗 -->
+    <div id="interpret-modal" class="modal" style="display:none">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="interpret-title">文献解读</h3>
+                <button class="modal-close" onclick="closeInterpretModal()">&times;</button>
+            </div>
+            <div class="modal-body" id="interpret-body">
+                <div class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>正在解读文献，请稍候...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 博客园配置弹窗 -->
+    <!-- 博客园配置弹窗 -->
+    <div id="cnblogs-config-modal" class="modal" style="display:none">
+        <div class="modal-content" style="max-width:480px">
+            <div class="modal-header">
+                <h3>同步到博客园 - 配置</h3>
+                <button class="modal-close" onclick="closeCnblogsConfigModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:12px;margin-bottom:16px;font-size:13px;color:#0c4a6e;line-height:1.6">
+                    <strong>使用说明：</strong><br>
+                    1. 登录 <a href="https://home.cnblogs.com/" target="_blank" style="color:#2563eb">博客园，找到个人中心</a><br>
+                    2. 找到「Access Tokens」选项，开启并生成 <strong>访问令牌（Token）</strong><br>
+                    3. 将博客园用户名和 Token 填入下方
+                </div>
+                <div class="form-group">
+                    <label>博客园用户名</label>
+                    <input type="text" id="cnblogs-username-input" placeholder="博客园登录用户名" class="search-input">
+                </div>
+                <div class="form-group">
+                    <label>MetaWeblog API Token</label>
+                    <input type="password" id="cnblogs-token-input" placeholder="博客园 MetaWeblog 访问令牌" class="search-input">
+                    <div style="font-size:11px;color:#888;margin-top:4px">在博客园「设置 → 账户 → MetaWeblog」中生成</div>
+                </div>
+                <div id="cnblogs-config-status" style="font-size:13px;min-height:20px;margin-bottom:12px"></div>
+                <div style="display:flex;gap:8px">
+                    <button class="btn btn-secondary" onclick="testCnblogsConnection()">测试连接</button>
+                    <button class="btn btn-primary" onclick="saveCnblogsConfigAndSync()">保存并同步</button>
+                    <button class="btn btn-secondary" onclick="closeCnblogsConfigModal()">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 博客园同步选项弹窗（权限选择） -->
+    <div id="cnblogs-sync-options-modal" class="modal" style="display:none">
+        <div class="modal-content" style="max-width:420px">
+            <div class="modal-header">
+                <h3 id="cnblogs-sync-options-title">发布到博客园</h3>
+                <button class="modal-close" onclick="closeCnblogsSyncOptions()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>访问权限</label>
+                    <select id="cnblogs-access-select" class="search-input" style="cursor:pointer">
+                        <option value="0">🌐 公开 — 所有人可见</option>
+                        <option value="1">🔒 仅登录用户 — 需登录博客园才能查看</option>
+                        <option value="2">🔐 只有我 — 仅自己可见</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:8px">
+                    <button class="btn btn-primary" onclick="confirmCnblogsSync()">确认同步</button>
+                    <button class="btn btn-secondary" onclick="closeCnblogsSyncOptions()">取消</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 下载隐藏iframe -->
+        <script src="js/modules/core.js"></script>
+    <script src="js/modules/dashboard.js"></script>
+    <script src="js/modules/papers.js"></script>
+    <script src="js/modules/reports.js"></script>
+    <script src="js/modules/settings.js"></script>
+    <script src="js/modules/assessment.js"></script>
+    <script src="js/modules/learning.js"></script>
+</body>
+</html>

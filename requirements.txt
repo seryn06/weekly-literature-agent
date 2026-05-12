@@ -1,0 +1,16 @@
+# Backend
+flask>=3.0.0
+flask-cors>=4.0.0
+
+# LLM
+openai>=1.0.0
+
+# Academic APIs
+requests>=2.31.0
+feedparser>=6.0.0
+
+# Scheduler
+apscheduler>=3.10.0
+
+# Data
+pyyaml>=6.0
